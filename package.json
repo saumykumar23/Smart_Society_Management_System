@@ -1,0 +1,16 @@
+{
+  "name": "smart-society-management-system",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix Smart-Society-Frontend run dev",
+    "dev:frontend": "npm --prefix Smart-Society-Frontend run dev",
+    "dev:backend": "npm --prefix smart-society-backend run dev",
+    "start:backend": "npm --prefix smart-society-backend start",
+    "start:ml": "python ml_service/app.py",
+    "build": "npm --prefix Smart-Society-Frontend run build"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1"
+  }
+}

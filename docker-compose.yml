@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # 1. MySQL Database
+  mysql-db:
+    image: mysql:8.0
+    container_name: smart_society_mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: smart_society
+      MYSQL_USER: society_user
+      MYSQL_PASSWORD: society_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - smart_society_net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # 2. Python ML Microservice (Scikit-Learn / XGBoost)
+  ml-service:
+    build:
+      context: ./ml_service
+      dockerfile: Dockerfile
+    container_name: smart_society_ml
+    restart: always
+    environment:
+      - ML_PORT=5001
+    ports:
+      - "5001:5001"
+    networks:
+      - smart_society_net
+
+  # 3. Node.js Express API Backend
+  backend:
+    build:
+      context: ./smart-society-backend
+      dockerfile: Dockerfile
+    container_name: smart_society_backend
+    restart: always
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      ml-service:
+        condition: service_started
+    environment:
+      - PORT=8080
+      - DB_HOST=mysql-db
+      - DB_USER=society_user
+      - DB_PASSWORD=society_password
+      - DB_NAME=smart_society
+      - JWT_SECRET=smart_society_jwt_super_secret_key_2026
+      - ML_SERVICE_URL=http://ml-service:5001
+    ports:
+      - "8080:8080"
+    networks:
+      - smart_society_net
+
+  # 4. React Vite Frontend (Nginx)
+  frontend:
+    build:
+      context: ./Smart-Society-Frontend
+      dockerfile: Dockerfile
+    container_name: smart_society_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "3000:80"
+    networks:
+      - smart_society_net
+
+volumes:
+  mysql_data:
+
+networks:
+  smart_society_net:
+    driver: bridge
+
